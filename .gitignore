@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+static/uploads/*
+!static/uploads/.gitkeep
+static/annotated/*
+!static/annotated/.gitkeep
+static/events/*
+!static/events/.gitkeep
+*.pt
+.pytest_cache/
+.ultralytics/

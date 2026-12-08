@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Live Monitor | Visual Memory Assistant{% endblock %}
+{% block page_heading %}Real-Time Room Monitoring{% endblock %}
+
+{% block content %}
+<div class="vma-card p-3 mb-4">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div id="monitorStatusBadge" class="badge {{ 'bg-danger' if monitor_state.active else 'bg-secondary' }} px-3 py-2">
+        {% if monitor_state.active %}
+          <span class="pulse-dot me-1"></span> MONITORING LIVE
+        {% else %}
+          IDLE / STOPPED
+        {% endif %}
+      </div>
+      <div class="small text-muted">
+        Zones configured: <strong>{{ zones|length }}</strong>
+        {% if zones|length == 0 %}
+          (<a href="{{ url_for('zones_page') }}">Define room zones</a> for Table/Couch/Door mapping)
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <select id="monitorModeSelect" class="form-select form-select-sm" style="width: auto;">
+        <option value="browser" selected>Browser Webcam (Recommended)</option>
+        <option value="server_camera">Local OpenCV Camera (#0)</option>
+      </select>
+
+      <button id="startMonitorBtn" class="btn btn-success btn-sm" {% if monitor_state.active %}disabled{% endif %}>
+        <i class="bi bi-play-fill me-1"></i> Start Monitoring
+      </button>
+      <button id="deepScanBtn" class="btn btn-outline-primary btn-sm" {% if not monitor_state.active %}disabled{% endif %}>
+        <i class="bi bi-bullseye me-1"></i> Deep Small-Object Scan
+      </button>
+      <button id="stopMonitorBtn" class="btn btn-danger btn-sm" {% if not monitor_state.active %}disabled{% endif %}>
+        <i class="bi bi-stop-fill me-1"></i> Stop
+      </button>
+    </div>
+  </div>
+
+  <div class="mt-3 pt-2 border-top d-flex flex-wrap align-items-center justify-content-between gap-2 small">
+    <div class="form-check form-switch mb-0">
+      <input
+        class="form-check-input"
+        type="checkbox"
+        id="consentCheckbox"
+        {% if privacy.monitoring_consent %}checked{% endif %}
+      />
+      <label class="form-check-label" for="consentCheckbox">
+        I confirm room occupants consent to local visual monitoring (anonymous tracking only; no facial recognition).
+      </label>
+    </div>
+
+    <div class="form-check form-switch mb-0">
+      <input
+        class="form-check-input"
+        type="checkbox"
+        id="blurFacesCheckbox"
+        {% if privacy.blur_faces %}checked{% endif %}
+      />
+      <label class="form-check-label" for="blurFacesCheckbox">
+        Blur faces on saved event snapshots
+      </label>
+    </div>
+  </div>
+</div>
+
+<div id="monitorErrorAlert" class="alert alert-warning d-none small"></div>
+
+<div class="row g-4">
+  <!-- Live AI Annotated Feed -->
+  <div class="col-lg-8">
+    <div class="vma-card p-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="fw-bold small">AI Tracking Feed (YOLO + ByteTrack + Pose + Zones)</span>
+        <span id="cpuStatsBadge" class="badge bg-light text-dark border small">
+          Processed: {{ monitor_state.frames_processed }} | Idle Skipped: {{ monitor_state.frames_skipped_idle }}
+        </span>
+      </div>
+
+      <div class="preview-stage position-relative" style="min-height: 380px;">
+        <video id="monitorVideo" autoplay playsinline muted class="d-none" style="width: 100%; height: auto; display: block;"></video>
+        <canvas id="monitorOverlayCanvas" class="d-none" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;"></canvas>
+        <canvas id="monitorCaptureCanvas" class="d-none"></canvas>
+        <img
+          id="annotatedLiveImg"
+          src="{{ monitor_state.annotated_frame or '' }}"
+          alt="Live AI Output"
+          class="{{ '' if monitor_state.annotated_frame else 'd-none' }}"
+        />
+        <div id="monitorPlaceholder" class="text-secondary text-center p-4 {{ 'd-none' if monitor_state.annotated_frame else '' }}">
+          <i class="bi bi-camera-video display-5 d-block mb-2"></i>
+          Click <strong>Start Monitoring</strong> to begin real-time room tracking.
+          <div class="small mt-1 opacity-75">Smooth 30 FPS live feed with real-time AI bounding-box overlay. Static frames skip heavy inference automatically.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Telemetry Sidebars -->
+  <div class="col-lg-4">
+    <!-- Anonymous People -->
+    <div class="vma-card p-3 mb-3">
+      <h2 class="h6 fw-bold mb-2">
+        <i class="bi bi-people-fill text-success me-1"></i> Anonymous People in Room
+      </h2>
+      <div id="livePeopleList" class="small text-muted">
+        No active people detected.
+      </div>
+    </div>
+
+    <!-- Tracked Objects -->
+    <div class="vma-card p-3 mb-3">
+      <h2 class="h6 fw-bold mb-2">
+        <i class="bi bi-box-seam text-primary me-1"></i> Live Tracked Objects
+      </h2>
+      <div id="liveObjectsList" class="small text-muted">
+        Waiting for detections...
+      </div>
+    </div>
+
+    <!-- Recent Confirmed Events -->
+    <div class="vma-card p-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 fw-bold mb-0"><i class="bi bi-lightning-charge text-warning me-1"></i> Live Event Feed</h2>
+        <a href="{{ url_for('activity_page') }}" class="small text-decoration-none">Full Log</a>
+      </div>
+      <div id="liveEventsList" class="small text-muted" style="max-height: 240px; overflow-y: auto;">
+        No confirmed events in this session yet.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.VMA_MONITOR_INTERVAL_MS = {{ monitor_interval_ms|default(900) }};
+  window.VMA_MONITOR_INIT_ACTIVE = {{ 'true' if monitor_state.active else 'false' }};
+  window.VMA_MONITOR_INIT_MODE = "{{ monitor_state.mode|default('browser') }}";
+</script>
+<script src="{{ url_for('static', filename='js/monitor.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | Visual Memory Assistant{% endblock %}
+{% block page_heading %}Visual Memory &amp; Activity Dashboard{% endblock %}
+
+{% block content %}
+<!-- Live Monitor Banner + QA Search -->
+<div class="vma-card p-4 mb-4">
+  <div class="row align-items-center g-3">
+    <div class="col-lg-6">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="badge {{ 'bg-danger' if monitor_state.active else 'bg-secondary' }}">
+          {{ 'LIVE MONITORING' if monitor_state.active else 'MONITOR IDLE' }}
+        </span>
+        <span class="small text-muted">{{ zones|length }} room zone(s) configured</span>
+      </div>
+      <h2 class="h5 fw-bold mb-1">Ask your visual memory &amp; room activity assistant</h2>
+      <p class="text-muted small mb-0">
+        Ask <em>"Where did I keep my keys?"</em>, <em>"What objects were moved today?"</em>, or <em>"Who entered the room?"</em>
+      </p>
+    </div>
+    <div class="col-lg-6">
+      <form action="{{ url_for('qa_page') }}" method="get" class="mb-2">
+        <div class="input-group">
+          <span class="input-group-text bg-white"><i class="bi bi-chat-dots text-primary"></i></span>
+          <input
+            type="text"
+            name="q"
+            class="form-control"
+            placeholder="Where are my keys? / When was my laptop moved?"
+            required
+          />
+          <button class="btn btn-primary px-4" type="submit">Ask</button>
+        </div>
+      </form>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('monitor_page') }}" class="btn btn-sm btn-success">
+          <i class="bi bi-broadcast me-1"></i> {{ 'View Live Monitor' if monitor_state.active else 'Start Room Monitoring' }}
+        </a>
+        <a href="{{ url_for('zones_page') }}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-bounding-box me-1"></i> Configure Room Zones
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Statistics Row -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="vma-card stat-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="text-muted small fw-semibold">Photo Memories</div>
+        <div class="fs-2 fw-bold mt-1">{{ stats.total_memories }}</div>
+      </div>
+      <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+        <i class="bi bi-images"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="vma-card stat-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="text-muted small fw-semibold">Tracked Objects</div>
+        <div class="fs-2 fw-bold mt-1">{{ object_states|length }}</div>
+      </div>
+      <div class="stat-icon bg-info bg-opacity-10 text-info">
+        <i class="bi bi-geo-alt-fill"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="vma-card stat-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="text-muted small fw-semibold">Recent Movements</div>
+        <div class="fs-2 fw-bold mt-1">{{ movements|length }}</div>
+      </div>
+      <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+        <i class="bi bi-arrows-move"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="vma-card stat-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="text-muted small fw-semibold">Total Objects Detected</div>
+        <div class="fs-2 fw-bold mt-1">{{ stats.total_objects }}</div>
+      </div>
+      <div class="stat-icon bg-success bg-opacity-10 text-success">
+        <i class="bi bi-bounding-box-circles"></i>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Real-Time Object Locations & Activity Timeline -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="vma-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="h6 fw-bold mb-0"><i class="bi bi-pin-map-fill text-primary me-1"></i> Current Object Locations</h3>
+        <a href="{{ url_for('activity_page') }}" class="btn btn-sm btn-outline-primary">Full Tracker</a>
+      </div>
+      {% if object_states %}
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Object</th>
+                <th>Current Zone</th>
+                <th>Status</th>
+                <th>Last Seen</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for st in object_states %}
+                <tr>
+                  <td class="fw-semibold text-capitalize">{{ st.object_name }}</td>
+                  <td><span class="badge bg-primary bg-opacity-10 text-primary">{{ st.current_location }}</span></td>
+                  <td>
+                    <span class="badge {{ 'bg-success' if st.tracking_status == 'active' else 'bg-secondary' }}">
+                      {{ st.tracking_status }}
+                    </span>
+                  </td>
+                  <td class="small text-muted">{{ st.last_seen_timestamp.strftime('%b %d, %I:%M %p') }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">
+          No live object locations tracked yet. <a href="{{ url_for('monitor_page') }}">Start room monitoring</a> to track objects in real time.
+        </p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="vma-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="h6 fw-bold mb-0"><i class="bi bi-activity text-success me-1"></i> Activity Timeline</h3>
+        <a href="{{ url_for('activity_page') }}" class="small text-decoration-none">View All</a>
+      </div>
+      {% if timeline %}
+        {% for item in timeline[:6] %}
+          <div class="timeline-item {{ 'person-item' if item.category == 'person' else '' }}">
+            <div class="fw-semibold small">{{ item.title }}</div>
+            <div class="text-muted" style="font-size: 0.75rem;">
+              {% if item.previous_location and item.event_type == 'moved' %}
+                {{ item.previous_location }} &rarr; {{ item.current_location }} &bull;
+              {% else %}
+                {{ item.current_location }} &bull;
+              {% endif %}
+              {{ item.timestamp.strftime('%b %d, %I:%M %p') }}
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="text-muted small mb-0">Movement and interaction events will appear here.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Recently Uploaded Images -->
+  <div class="col-lg-8">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h3 class="h6 fw-bold mb-0">Recently Uploaded Photo Memories</h3>
+      <a href="{{ url_for('memory_history') }}" class="btn btn-sm btn-outline-primary">View All History</a>
+    </div>
+
+    {% if stats.recent_memories %}
+      <div class="row g-3">
+        {% for mem in stats.recent_memories %}
+          <div class="col-md-6">
+            <div class="vma-card memory-card">
+              <a href="{{ url_for('memory_detail', memory_id=mem.id) }}" class="memory-thumb-wrap d-block">
+                <img
+                  src="{{ url_for('static', filename=mem.annotated_image_path or mem.image_path) }}"
+                  alt="Memory #{{ mem.id }}"
+                  class="memory-thumb"
+                />
+                <span class="source-badge">
+                  <i class="bi {{ 'bi-camera-video' if mem.source_type == 'webcam' else 'bi-upload' }} me-1"></i>
+                  {{ mem.source_type|capitalize }}
+                </span>
+              </a>
+              <div class="p-3 d-flex flex-column flex-grow-1">
+                <div class="small text-muted mb-2">
+                  <i class="bi bi-calendar3 me-1"></i>
+                  {{ mem.upload_date.strftime('%b %d, %Y • %I:%M %p') }}
+                </div>
+                <div class="d-flex flex-wrap gap-1 mb-3">
+                  {% if mem.objects %}
+                    {% for obj in mem.objects[:5] %}
+                      <a href="{{ url_for('search_memories', q=obj.object_name) }}" class="object-pill">
+                        {{ obj.object_name }}
+                        <span class="opacity-75">{{ (obj.confidence_score * 100)|round(0)|int }}%</span>
+                      </a>
+                    {% endfor %}
+                  {% else %}
+                    <span class="badge bg-light text-secondary border">No objects detected</span>
+                  {% endif %}
+                </div>
+                <div class="mt-auto">
+                  <a href="{{ url_for('memory_detail', memory_id=mem.id) }}" class="btn btn-sm btn-outline-secondary w-100">
+                    Inspect Details
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="vma-card p-5 text-center">
+        <i class="bi bi-camera display-5 text-muted"></i>
+        <h4 class="h6 fw-bold mt-3">No photo memories yet</h4>
+        <p class="text-muted small mb-3">Upload a photo or start live monitoring to index your objects.</p>
+        <a href="{{ url_for('upload_memory') }}" class="btn btn-primary btn-sm">
+          <i class="bi bi-plus-circle me-1"></i> Upload Your First Memory
+        </a>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Recently Detected Objects & Quick Filters -->
+  <div class="col-lg-4">
+    <div class="vma-card p-3 mb-4">
+      <h3 class="h6 fw-bold mb-3"><i class="bi bi-stars text-primary me-1"></i> Recently Detected Objects</h3>
+      {% if stats.recent_objects %}
+        <div class="list-group list-group-flush">
+          {% for item in stats.recent_objects[:7] %}
+            <a
+              href="{{ url_for('memory_detail', memory_id=item.memory_id) }}"
+              class="list-group-item list-group-item-action px-0 d-flex justify-content-between align-items-center"
+            >
+              <div>
+                <div class="fw-semibold text-capitalize small">{{ item.object_name }}</div>
+                <div class="text-muted" style="font-size: 0.74rem;">
+                  {{ item.upload_date.strftime('%b %d, %I:%M %p') }}
+                </div>
+              </div>
+              <span class="badge bg-primary bg-opacity-10 text-primary">
+                {{ (item.confidence_score * 100)|round(1) }}%
+              </span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">Detected objects will appear here after your first upload.</p>
+      {% endif %}
+    </div>
+
+    <div class="vma-card p-3">
+      <h3 class="h6 fw-bold mb-3"><i class="bi bi-bar-chart-line text-success me-1"></i> Top Recognized Objects</h3>
+      {% if stats.top_objects %}
+        <div class="d-flex flex-wrap gap-2">
+          {% for top in stats.top_objects %}
+            <a href="{{ url_for('memory_history', object=top.object_name) }}" class="object-pill">
+              {{ top.object_name }}
+              <span class="badge bg-primary text-white rounded-pill">{{ top.occurrence_count }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No object statistics yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Ask Assistant | Visual Memory Assistant{% endblock %}
+{% block page_heading %}Conversational Activity QA Assistant{% endblock %}
+
+{% block content %}
+<div class="vma-card p-4 mb-4">
+  <form method="post" action="{{ url_for('qa_page') }}" class="mb-3">
+    <label for="qaInput" class="form-label fw-bold">Ask about your objects, movements, or room activity</label>
+    <div class="input-group input-group-lg">
+      <span class="input-group-text bg-white"><i class="bi bi-chat-dots-fill text-primary"></i></span>
+      <input
+        id="qaInput"
+        type="text"
+        name="q"
+        class="form-control"
+        placeholder="e.g., Where did I keep my keys?"
+        value="{{ question }}"
+        required
+      />
+      <button class="btn btn-primary px-4" type="submit">Ask Assistant</button>
+    </div>
+  </form>
+
+  <div class="d-flex flex-wrap align-items-center gap-2 small">
+    <span class="text-muted fw-semibold">Try asking:</span>
+    {% for sample in [
+      'Where are my keys?',
+      'Where did I last keep my wallet?',
+      'When was my laptop moved?',
+      'Where was the bottle before?',
+      'Who entered the room?',
+      'What objects were moved today?',
+      'What happened around 10 AM?',
+      'Did anyone interact with my bag?'
+    ] %}
+      <a href="{{ url_for('qa_page', q=sample) }}" class="object-pill">{{ sample }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+{% if qa_result %}
+  <div class="vma-card p-4 mb-4 border-start border-4 border-primary">
+    <div class="text-muted small mb-1">Question: <strong>{{ qa_result.question }}</strong></div>
+    <div class="fs-6 fw-semibold text-dark mb-2">
+      <i class="bi bi-robot text-primary me-2"></i>{{ qa_result.answer }}
+    </div>
+    {% if qa_result.details %}
+      <ul class="small text-muted mb-0 mt-2">
+        {% for line in qa_result.details %}
+          <li>{{ line }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </div>
+
+  {% if qa_result.memory_matches %}
+    <h2 class="h6 fw-bold mb-3">Supporting Photo Memories</h2>
+    <div class="row g-3">
+      {% for mem in qa_result.memory_matches %}
+        <div class="col-md-6 col-xl-4">
+          <div class="vma-card memory-card">
+            <a href="{{ url_for('memory_detail', memory_id=mem.id) }}" class="memory-thumb-wrap d-block">
+              <img src="{{ url_for('highlight_memory_image', memory_id=mem.id, q=question) }}" class="memory-thumb" alt="Memory #{{ mem.id }}" />
+              <span class="source-badge">Matched Only</span>
+            </a>
+            <div class="p-3">
+              <div class="small text-muted mb-2">{{ mem.upload_date.strftime('%b %d, %Y %I:%M %p') }}</div>
+              <a href="{{ url_for('memory_detail', memory_id=mem.id) }}" class="btn btn-sm btn-outline-primary w-100">View Memory</a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% elif qa_result.evidence %}
+    <h2 class="h6 fw-bold mb-3">Supporting MySQL Evidence Records</h2>
+    <div class="row g-3">
+      {% for ev in qa_result.evidence %}
+        <div class="col-md-6 col-xl-4">
+          <div class="vma-card p-3 h-100">
+            {% set img_path = ev.evidence_image or ev.last_evidence_image %}
+            {% if img_path %}
+              <img src="{{ url_for('static', filename=img_path) }}" class="img-fluid rounded mb-2" style="max-height: 180px; width: 100%; object-fit: cover;" alt="Evidence" />
+            {% endif %}
+            <div class="fw-semibold small text-capitalize">
+              {{ ev.object_name or ev.associated_object_name or ev.anonymous_person_track_id }}
+              {% if ev.event_type %}
+                <span class="badge bg-primary bg-opacity-10 text-primary">{{ ev.event_type.replace('_', ' ') }}</span>
+              {% endif %}
+            </div>
+            <div class="small text-muted mt-1">
+              {% if ev.previous_location %}From {{ ev.previous_location }} &rarr; {% endif %}
+              {{ ev.current_location or ev.location_zone or 'Room' }}
+            </div>
+            <div class="small text-muted">
+              {{ (ev.timestamp or ev.last_seen_timestamp).strftime('%b %d, %Y %I:%M:%S %p') }}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endif %}
+{% endblock %}

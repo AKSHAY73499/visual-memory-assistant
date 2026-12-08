@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Room Zones | Visual Memory Assistant{% endblock %}
+{% block page_heading %}Room Mapping &amp; Zones{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="vma-card p-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h2 class="h6 fw-bold mb-0">Interactive Room Zone Editor</h2>
+          <div class="text-muted small">Load your webcam view or a room photo, then click &amp; drag rectangles to define zones.</div>
+        </div>
+        <div class="d-flex gap-2">
+          <button id="captureZoneBgBtn" class="btn btn-sm btn-outline-success">
+            <i class="bi bi-camera-video me-1"></i> Snapshot From Webcam
+          </button>
+          <label class="btn btn-sm btn-outline-primary mb-0">
+            <i class="bi bi-image me-1"></i> Load Room Photo
+            <input id="zoneBgFileInput" type="file" accept="image/*" class="d-none" />
+          </label>
+        </div>
+      </div>
+
+      <div class="zone-canvas-wrap">
+        <canvas id="zoneCanvas" width="800" height="450"></canvas>
+      </div>
+      <video id="zoneHiddenVideo" autoplay playsinline muted class="d-none"></video>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="vma-card p-3 mb-4">
+      <h2 class="h6 fw-bold mb-3">Save Selected Zone</h2>
+      <form id="zoneForm">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Zone Name</label>
+          <input id="zoneNameInput" type="text" class="form-control form-control-sm" placeholder="e.g., Table, Couch, Bed, Door" required />
+          <div class="d-flex flex-wrap gap-1 mt-2">
+            {% for preset in ['Table', 'Couch', 'Bed', 'Shelf', 'Door', 'Cupboard'] %}
+              <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-2 small zone-preset-btn">{{ preset }}</button>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="row g-2 mb-2">
+          <div class="col-8">
+            <label class="form-label small fw-semibold">Zone Type</label>
+            <select id="zoneTypeInput" class="form-select form-select-sm">
+              <option value="surface">Surface (Table / Desk / Shelf)</option>
+              <option value="seating">Seating (Couch / Bed)</option>
+              <option value="entry">Entryway (Door)</option>
+              <option value="storage">Storage (Cupboard / Drawer)</option>
+            </select>
+          </div>
+          <div class="col-4">
+            <label class="form-label small fw-semibold">Color</label>
+            <input id="zoneColorInput" type="color" class="form-control form-control-sm form-control-color w-100" value="#38bdf8" />
+          </div>
+        </div>
+
+        <div id="zoneCoordsPreview" class="small text-muted mb-3">
+          Drag on the canvas to select coordinates.
+        </div>
+
+        <button id="saveZoneBtn" type="submit" class="btn btn-primary btn-sm w-100" disabled>
+          <i class="bi bi-save me-1"></i> Save Room Zone
+        </button>
+      </form>
+      <div id="zoneMsg" class="small mt-2"></div>
+    </div>
+
+    <div class="vma-card p-3">
+      <h2 class="h6 fw-bold mb-3">Configured Zones (<span id="zoneCount">{{ zones|length }}</span>)</h2>
+      <div id="savedZonesList" class="list-group list-group-flush small"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.VMA_INITIAL_ZONES = {{ zones|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/zones.js') }}"></script>
+{% endblock %}

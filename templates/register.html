@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Register | Visual Memory Assistant{% endblock %}
+
+{% block auth_content %}
+<div class="auth-wrapper">
+  <div class="card auth-card p-4 p-md-5">
+    <div class="text-center mb-4">
+      <div class="sidebar-brand-icon mx-auto mb-3" style="width: 52px; height: 52px; font-size: 1.5rem;">
+        <i class="bi bi-person-plus-fill"></i>
+      </div>
+      <h2 class="h4 fw-bold mb-1">Create Account</h2>
+      <p class="text-muted small mb-0">Start building your personal visual memory database</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show small" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="post" action="{{ url_for('register') }}">
+      <div class="mb-3">
+        <label for="username" class="form-label fw-semibold small">Username</label>
+        <input
+          type="text"
+          class="form-control"
+          id="username"
+          name="username"
+          minlength="3"
+          placeholder="e.g. akshay_k"
+          required
+        />
+      </div>
+
+      <div class="mb-3">
+        <label for="email" class="form-label fw-semibold small">Email Address</label>
+        <input
+          type="email"
+          class="form-control"
+          id="email"
+          name="email"
+          placeholder="you@example.com"
+          required
+        />
+      </div>
+
+      <div class="mb-3">
+        <label for="password" class="form-label fw-semibold small">Password</label>
+        <input
+          type="password"
+          class="form-control"
+          id="password"
+          name="password"
+          minlength="6"
+          placeholder="At least 6 characters"
+          required
+        />
+      </div>
+
+      <div class="mb-4">
+        <label for="confirm_password" class="form-label fw-semibold small">Confirm Password</label>
+        <input
+          type="password"
+          class="form-control"
+          id="confirm_password"
+          name="confirm_password"
+          minlength="6"
+          placeholder="Repeat your password"
+          required
+        />
+      </div>
+
+      <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+        <i class="bi bi-check2-circle me-1"></i> Register
+      </button>
+    </form>
+
+    <div class="text-center mt-4 small text-muted">
+      Already have an account?
+      <a href="{{ url_for('login') }}" class="fw-semibold text-decoration-none">Sign in</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

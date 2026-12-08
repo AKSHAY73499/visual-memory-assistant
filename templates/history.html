@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Memory History | Visual Memory Assistant{% endblock %}
+{% block page_heading %}Memory History{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+  <div>
+    <h2 class="h6 fw-bold mb-1">All Stored Visual Memories ({{ memories|length }})</h2>
+    {% if object_filter %}
+      <span class="badge bg-primary">
+        Filtered by object: {{ object_filter }}
+        <a href="{{ url_for('memory_history') }}" class="text-white ms-1 text-decoration-none">&times;</a>
+      </span>
+    {% endif %}
+  </div>
+  <a href="{{ url_for('upload_memory') }}" class="btn btn-primary btn-sm">
+    <i class="bi bi-plus-lg me-1"></i> Add New Memory
+  </a>
+</div>
+
+{% if memories %}
+  <div class="row g-3">
+    {% for mem in memories %}
+      <div class="col-md-6 col-xl-4">
+        <div class="vma-card memory-card">
+          <a href="{{ url_for('memory_detail', memory_id=mem.id) }}" class="memory-thumb-wrap d-block">
+            <img
+              src="{{ url_for('static', filename=mem.annotated_image_path or mem.image_path) }}"
+              alt="Memory #{{ mem.id }}"
+              class="memory-thumb"
+            />
+            <span class="source-badge">
+              <i class="bi {{ 'bi-camera-video' if mem.source_type == 'webcam' else 'bi-upload' }} me-1"></i>
+              {{ mem.source_type|capitalize }}
+            </span>
+          </a>
+          <div class="p-3 d-flex flex-column flex-grow-1">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="small fw-semibold text-dark">Memory #{{ mem.id }}</span>
+              <span class="small text-muted">{{ mem.upload_date.strftime('%b %d, %Y %I:%M %p') }}</span>
+            </div>
+
+            <div class="d-flex flex-wrap gap-1 mb-3">
+              {% if mem.objects %}
+                {% for obj in mem.objects %}
+                  <a href="{{ url_for('memory_history', object=obj.object_name) }}" class="object-pill">
+                    {{ obj.object_name }} {{ (obj.confidence_score * 100)|round(0)|int }}%
+                  </a>
+                {% endfor %}
+              {% else %}
+                <span class="badge bg-light text-secondary border">No objects detected</span>
+              {% endif %}
+            </div>
+
+            <div class="d-flex gap-2 mt-auto">
+              <a href="{{ url_for('memory_detail', memory_id=mem.id) }}" class="btn btn-sm btn-outline-primary flex-grow-1">
+                <i class="bi bi-eye me-1"></i> Details
+              </a>
+              <form
+                method="post"
+                action="{{ url_for('delete_memory_route', memory_id=mem.id) }}"
+                onsubmit="return confirm('Delete this visual memory permanently?');"
+              >
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete memory">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="vma-card p-5 text-center">
+    <i class="bi bi-archive display-5 text-muted"></i>
+    <h3 class="h6 fw-bold mt-3">No memories found</h3>
+    <p class="text-muted small mb-3">
+      {% if object_filter %}
+        No memories matched the object "{{ object_filter }}".
+      {% else %}
+        You haven't stored any visual memories yet.
+      {% endif %}
+    </p>
+    <a href="{{ url_for('upload_memory') }}" class="btn btn-primary btn-sm">Upload First Image</a>
+  </div>
+{% endif %}
+{% endblock %}
